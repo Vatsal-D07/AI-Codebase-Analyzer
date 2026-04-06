@@ -1,0 +1,255 @@
+:root {
+  color-scheme: dark;
+  --bg: #07111f;
+  --surface: rgba(9, 19, 35, 0.82);
+  --surface-strong: #0d1a30;
+  --border: rgba(112, 154, 255, 0.22);
+  --text: #e6eefc;
+  --muted: #93a4c7;
+  --accent: #79a8ff;
+  --accent-strong: #4c7eff;
+  --success: #58d3a5;
+  --danger: #ff7b86;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(circle at top, rgba(76, 126, 255, 0.18), transparent 30%),
+    linear-gradient(180deg, #050b15 0%, #091323 100%);
+  color: var(--text);
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+body {
+  min-height: 100vh;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+.page-shell {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 20px 80px;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+}
+
+.hero-copy {
+  padding: 28px;
+}
+
+.eyebrow {
+  display: inline-flex;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(121, 168, 255, 0.28);
+  color: var(--accent);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.hero h1 {
+  margin: 18px 0 12px;
+  font-size: clamp(2.25rem, 6vw, 4.5rem);
+  line-height: 0.95;
+}
+
+.hero p {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1.7;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.feature-pill {
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(11, 24, 44, 0.85);
+  border: 1px solid rgba(121, 168, 255, 0.16);
+  color: #cdd9f5;
+}
+
+.intake-panel {
+  padding: 24px;
+}
+
+.stack {
+  display: grid;
+  gap: 16px;
+}
+
+.input,
+.button,
+.file-input {
+  width: 100%;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: rgba(7, 17, 31, 0.85);
+  color: var(--text);
+  padding: 14px 16px;
+}
+
+.file-input {
+  padding: 12px;
+}
+
+.button {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-strong) 100%);
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.button.secondary {
+  background: rgba(12, 26, 48, 0.92);
+}
+
+.button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.section {
+  margin-top: 28px;
+}
+
+.section-tight {
+  margin-top: 16px;
+}
+
+.section h2 {
+  font-size: 1.2rem;
+  margin-bottom: 12px;
+}
+
+.repo-summary {
+  padding: 20px;
+}
+
+.inset-card {
+  padding: 18px;
+  border-radius: 16px;
+  background: rgba(8, 18, 32, 0.78);
+  border: 1px solid rgba(121, 168, 255, 0.12);
+  box-shadow: none;
+}
+
+.repo-meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.repo-meta div,
+.file-list li {
+  background: rgba(8, 18, 32, 0.78);
+  border: 1px solid rgba(121, 168, 255, 0.12);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+.file-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.preview {
+  margin: 10px 0 0;
+  color: #d8e2f7;
+  line-height: 1.6;
+}
+
+.summary-copy {
+  margin-top: 0;
+}
+
+.detail-list {
+  margin: 12px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+
+.detail-list li + li {
+  margin-top: 8px;
+}
+
+.textarea {
+  min-height: 160px;
+  resize: vertical;
+}
+
+.diagram-block {
+  margin: 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(7, 17, 31, 0.85);
+  border: 1px solid rgba(121, 168, 255, 0.12);
+  color: #cdd9f5;
+  overflow-x: auto;
+  white-space: pre-wrap;
+}
+
+.status-success {
+  color: var(--success);
+}
+
+.status-error {
+  color: var(--danger);
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+
+  .repo-meta {
+    grid-template-columns: 1fr;
+  }
+}
