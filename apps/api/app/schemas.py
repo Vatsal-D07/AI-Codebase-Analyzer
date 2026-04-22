@@ -145,3 +145,104 @@ class RepositoryResponse(BaseModel):
     files: list[FileRecord] = Field(default_factory=list)
     chunks: list[ChunkRecord] = Field(default_factory=list)
     created_at: datetime
+
+
+# ==================== Chat Feature Schemas ====================
+
+class CodeReference(BaseModel):
+    file_path: str
+    start_line: int
+    end_line: int
+    language: str
+    code_snippet: str | None = None
+    reference_type: Literal["direct", "related", "dependency"] = "direct"
+
+
+class CodeSection(BaseModel):
+    file_path: str
+    start_line: int
+    end_line: int
+    language: str
+    snippet: str
+    explanation: str
+    reference_type: Literal["direct", "related", "dependency"] = "direct"
+
+
+class ChatMessage(BaseModel):
+    id: str
+    session_id: str
+    type: Literal["user", "assistant"]
+    content: str
+    code_references: list[CodeReference] = Field(default_factory=list)
+    metadata: dict = Field(default_factory=dict)
+    created_at: datetime
+
+
+class ChatResponse(BaseModel):
+    id: str
+    session_id: str
+    message_id: str
+    response_type: Literal["explanation", "analysis", "summary", "trace"]
+    content: str
+    code_sections: list[CodeSection] = Field(default_factory=list)
+    related_files: list[str] = Field(default_factory=list)
+    architecture_notes: str | None = None
+    execution_path: list[str] = Field(default_factory=list)
+    created_at: datetime
+
+
+class ChatSession(BaseModel):
+    id: str
+    repo_id: str
+    title: str
+    message_count: int = 0
+    metadata: dict = Field(default_factory=dict)
+    created_at: datetime
+    updated_at: datetime
+
+
+class ChatSessionDetail(ChatSession):
+    messages: list[ChatMessage] = Field(default_factory=list)
+
+
+class CreateChatSessionRequest(BaseModel):
+    title: str | None = None
+
+
+class SendMessageRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=2000)
+    context_mode: Literal["auto", "manual", "minimal"] = "auto"
+
+
+class SendMessageResponse(BaseModel):
+    message: ChatMessage
+    response: ChatResponse
+    session_updated_at: datetime
+
+
+class ListChatSessionsResponse(BaseModel):
+    repo_id: str
+    total_sessions: int
+    sessions: list[ChatSession] = Field(default_factory=list)
+
+
+class AnalyzeStructureResponse(BaseModel):
+    repo_id: str
+    structure: dict
+    modules: list[str] = Field(default_factory=list)
+    entry_points: list[str] = Field(default_factory=list)
+
+
+class AnalyzeFlowResponse(BaseModel):
+    repo_id: str
+    file_path: str
+    functions: list[dict] = Field(default_factory=list)
+    call_graph: dict = Field(default_factory=dict)
+    control_flow: str | None = None
+
+
+class DependencyGraphResponse(BaseModel):
+    repo_id: str
+    nodes: list[dict] = Field(default_factory=list)
+    edges: list[dict] = Field(default_factory=list)
+    total_dependencies: int = 0

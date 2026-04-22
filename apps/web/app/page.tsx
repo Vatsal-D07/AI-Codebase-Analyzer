@@ -270,6 +270,11 @@ export default function HomePage() {
           <h1 className="dashboard-title">Repository intelligence dashboard</h1>
         </div>
         <div className="topbar-actions">
+          {repository && (
+            <Link className="button hero-link" href={`/chat?repo_id=${repository.id}`}>
+              Chat with Code
+            </Link>
+          )}
           <Link className="button hero-link" href="/architecture">
             Open Full Canvas
           </Link>

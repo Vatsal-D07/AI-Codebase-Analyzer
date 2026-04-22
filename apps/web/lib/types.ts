@@ -125,3 +125,104 @@ export type TestGenerationResponse = {
   summary: string;
   candidates: TestCandidate[];
 };
+
+// ==================== Chat Feature Types ====================
+
+export type CodeReference = {
+  file_path: string;
+  start_line: number;
+  end_line: number;
+  language: string;
+  code_snippet?: string | null;
+  reference_type: "direct" | "related" | "dependency";
+};
+
+export type CodeSection = {
+  file_path: string;
+  start_line: number;
+  end_line: number;
+  language: string;
+  snippet: string;
+  explanation: string;
+  reference_type: "direct" | "related" | "dependency";
+};
+
+export type ChatMessage = {
+  id: string;
+  session_id: string;
+  type: "user" | "assistant";
+  content: string;
+  code_references: CodeReference[];
+  metadata: Record<string, any>;
+  created_at: string;
+};
+
+export type ChatResponse = {
+  id: string;
+  session_id: string;
+  message_id: string;
+  response_type: "explanation" | "analysis" | "summary" | "trace";
+  content: string;
+  code_sections: CodeSection[];
+  related_files: string[];
+  architecture_notes?: string | null;
+  execution_path: string[];
+  created_at: string;
+};
+
+export type ChatSession = {
+  id: string;
+  repo_id: string;
+  title: string;
+  message_count: number;
+  metadata: Record<string, any>;
+  created_at: string;
+  updated_at: string;
+};
+
+export type ChatSessionDetail = ChatSession & {
+  messages: ChatMessage[];
+};
+
+export type CreateChatSessionRequest = {
+  title?: string | null;
+};
+
+export type SendMessageRequest = {
+  content: string;
+  context_mode: "auto" | "manual" | "minimal";
+};
+
+export type SendMessageResponse = {
+  message: ChatMessage;
+  response: ChatResponse;
+  session_updated_at: string;
+};
+
+export type ListChatSessionsResponse = {
+  repo_id: string;
+  total_sessions: number;
+  sessions: ChatSession[];
+};
+
+export type AnalyzeStructureResponse = {
+  repo_id: string;
+  structure: Record<string, any>;
+  modules: string[];
+  entry_points: string[];
+};
+
+export type AnalyzeFlowResponse = {
+  repo_id: string;
+  file_path: string;
+  functions: Array<Record<string, any>>;
+  call_graph: Record<string, any>;
+  control_flow?: string | null;
+};
+
+export type DependencyGraphResponse = {
+  repo_id: string;
+  nodes: Array<Record<string, any>>;
+  edges: Array<Record<string, any>>;
+  total_dependencies: number;
+};
