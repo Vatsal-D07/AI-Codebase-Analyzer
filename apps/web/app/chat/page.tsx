@@ -2,14 +2,14 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import './chat.css';
 import { ChatSidebar } from '../../components/chat-sidebar';
 import { ChatInterface } from '../../components/chat-interface';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';
 
-export default function ChatPage() {
+function ChatPageContent() {
   const searchParams = useSearchParams();
   const repoId = searchParams.get('repo_id');
   const [currentSessionId, setCurrentSessionId] = useState<string | null>(null);
@@ -100,5 +100,20 @@ export default function ChatPage() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function ChatPage() {
+  return (
+    <Suspense fallback={
+      <main className="chat-page">
+        <div className="chat-loading">
+          <div className="spinner"></div>
+          <p>Loading...</p>
+        </div>
+      </main>
+    }>
+      <ChatPageContent />
+    </Suspense>
   );
 }

@@ -290,7 +290,7 @@ def generate_chat_response(
     message_id: str,
     user_query: str,
 ) -> ChatResponse:
-    """Generate an enhanced chat response with code sections and context."""
+    """Generate an enhanced chat response with personalized analysis of the codebase."""
     repo = get_repository(repo_id)
     
     response_id = str(uuid.uuid4())
@@ -303,31 +303,38 @@ def generate_chat_response(
     
     # Determine response type based on query
     query_lower = user_query.lower()
-    if any(x in query_lower for x in ["explain", "what", "how", "tell me"]):
-        response_type = "explanation"
-    elif any(x in query_lower for x in ["flow", "trace", "path", "execution"]):
-        response_type = "trace"
-    elif any(x in query_lower for x in ["summary", "overview", "structure"]):
+    
+    # Detect what user is asking about
+    detected_topics = _detect_topics(query_lower)
+    
+    # Find relevant files and code sections based on the question
+    relevant_info = _analyze_query_context(repo, user_query, detected_topics)
+    
+    # Determine response type
+    if any(x in query_lower for x in ["summary", "overview", "structure", "what is", "tell me about"]):
         response_type = "summary"
+    elif any(x in query_lower for x in ["flow", "trace", "path", "execution", "how does", "流程"]):
+        response_type = "trace"
+    elif any(x in query_lower for x in ["auth", "login", "password", "token", "jwt", "security"]):
+        response_type = "auth"
     else:
         response_type = "analysis"
     
-    # Build response content
-    content = _build_response_content(
-        user_query,
-        response_type,
-        structure_analysis,
-        code_references,
-        repo,
+    # Build personalized response content
+    content = _build_personalized_response(
+        user_query=user_query,
+        response_type=response_type,
+        repo=repo,
+        structure=structure_analysis,
+        relevant_info=relevant_info,
+        detected_topics=detected_topics,
     )
     
     # Extract code sections from relevant chunks
     code_sections = _extract_code_sections(repo, user_query, code_references)
     
-    # Get related files
-    related_files = [ref.file_path for ref in code_references]
-    if not related_files and repo.files:
-        related_files = [f.path for f in repo.files[:3]]
+    # Get related files - include ALL files, not just code files
+    related_files = [f.path for f in repo.files[:10]]
     
     response = ChatResponse(
         id=response_id,
@@ -337,12 +344,239 @@ def generate_chat_response(
         content=content,
         code_sections=code_sections,
         related_files=related_files,
-        architecture_notes="Part of the core codebase analysis",
-        execution_path=[],
+        architecture_notes=relevant_info.get('architecture_notes'),
+        execution_path=relevant_info.get('execution_path', []),
         created_at=datetime.utcnow(),
     )
     
     return response
+
+
+def _detect_topics(query: str) -> list[str]:
+    """Detect what topics the user is asking about."""
+    query_lower = query.lower()
+    topics = []
+    
+    topic_keywords = {
+        'auth': ['auth', 'login', 'logout', 'password', 'token', 'jwt', 'session', 'security', 'permission', 'role', 'access', 'user'],
+        'database': ['database', 'db', 'sql', 'mongo', 'postgres', 'mysql', 'model', 'schema', 'query', 'crud'],
+        'api': ['api', 'endpoint', 'route', 'request', 'response', 'rest', 'http', 'controller'],
+        'frontend': ['ui', 'frontend', 'react', 'vue', 'angular', 'component', 'page', 'view', 'template'],
+        'backend': ['backend', 'server', 'service', 'function', 'logic', 'handler'],
+        'config': ['config', 'setting', 'env', 'environment', 'variable'],
+        'testing': ['test', 'testing', 'spec', 'mock', 'jest', 'pytest'],
+        'deployment': ['deploy', 'docker', 'kubernetes', 'cloud', 'ci', 'cd', 'pipeline'],
+        'error': ['error', 'exception', 'debug', 'issue', 'bug', 'fix'],
+    }
+    
+    for topic, keywords in topic_keywords.items():
+        if any(keyword in query_lower for keyword in keywords):
+            topics.append(topic)
+    
+    return topics
+
+
+def _analyze_query_context(repo, query: str, topics: list[str]) -> dict:
+    """Analyze the repository to find relevant information based on the query."""
+    query_lower = query.lower()
+    query_words = set(query_lower.split())
+    
+    # Find files that match the query topics/words
+    matching_files = []
+    matching_chunks = []
+    
+    # Search through files
+    for f in repo.files:
+        file_path_lower = f.path.lower()
+        # Check if any topic or significant word matches
+        if any(topic in file_path_lower for topic in topics):
+            matching_files.append(f)
+        elif any(word in file_path_lower for word in query_words if len(word) > 3):
+            matching_files.append(f)
+    
+    # Search through chunks for more specific matches
+    for chunk in repo.chunks:
+        chunk_text = (chunk.id + ' ' + chunk.path).lower()
+        if any(topic in chunk_text for topic in topics):
+            matching_chunks.append(chunk)
+        elif any(word in chunk_text for word in query_words if len(word) > 3):
+            matching_chunks.append(chunk)
+    
+    # Extract unique file paths
+    file_paths = list(set([f.path for f in matching_files[:5]] + [c.path for c in matching_chunks[:5]]))
+    
+    # Determine key modules
+    modules = list(set([f.path.split('/')[0] for f in repo.files if '/' in f.path]))[:5]
+    
+    # Determine languages
+    languages = list(set([f.language for f in repo.files]))[:5]
+    
+    return {
+        'matching_files': matching_files[:5],
+        'matching_chunks': matching_chunks[:5],
+        'file_paths': file_paths,
+        'modules': modules,
+        'languages': languages,
+        'has_auth': any('auth' in f.path.lower() or 'login' in f.path.lower() for f in repo.files),
+        'has_database': any('db' in f.path.lower() or 'model' in f.path.lower() for f in repo.files),
+        'has_api': any('api' in f.path.lower() or 'route' in f.path.lower() for f in repo.files),
+    }
+
+
+def _build_personalized_response(
+    user_query: str,
+    response_type: str,
+    repo,
+    structure,
+    relevant_info: dict,
+    detected_topics: list[str],
+) -> str:
+    """Build a personalized response based on actual analysis of the codebase."""
+    query_lower = user_query.lower()
+    
+    # Handle SUMMARY/OVERVIEW questions
+    if response_type == "summary" or "summary" in query_lower or "overview" in query_lower:
+        modules = relevant_info.get('modules', [])
+        languages = relevant_info.get('languages', [])
+        
+        # Count file types
+        file_counts = {}
+        for f in repo.files:
+            lang = f.language
+            file_counts[lang] = file_counts.get(lang, 0) + 1
+        
+        summary_parts = [
+            f"📁 **{repo.name}** is a **{len(repo.files)}-file** codebase",
+            f"🗣️ Languages: {', '.join(languages) if languages else 'Not detected'}",
+        ]
+        
+        if modules:
+            summary_parts.append(f"📦 Main modules: {', '.join(modules)}")
+        
+        if file_counts:
+            lang_summary = ', '.join([f"{count} {lang}" for lang, count in sorted(file_counts.items(), key=lambda x: -x[1])])
+            summary_parts.append(f"📊 File types: {lang_summary}")
+        
+        # Check for specific features
+        features = []
+        if relevant_info.get('has_auth'):
+            features.append("🔐 Authentication/Authorization")
+        if relevant_info.get('has_database'):
+            features.append("🗄️ Database/Models")
+        if relevant_info.get('has_api'):
+            features.append("🌐 API Endpoints")
+        
+        if features:
+            summary_parts.append(f"✨ Key features: {' | '.join(features)}")
+        
+        return '\n\n'.join(summary_parts) + f"\n\nThis codebase follows a standard project structure with {' • '.join(modules) if modules else 'typical file organization'}."
+    
+    # Handle AUTH questions
+    elif response_type == "auth" or detected_topics == ['auth'] or any(x in query_lower for x in ['auth', 'login', 'password', 'token']):
+        if relevant_info.get('has_auth'):
+            auth_files = [f for f in repo.files if 'auth' in f.path.lower() or 'login' in f.path.lower()]
+            if auth_files:
+                file_names = ', '.join([f.path.split('/')[-1] for f in auth_files[:3]])
+                return f"""✅ **Yes, this project has authentication!**
+
+I found {len(auth_files)} authentication-related file(s): **{file_names}**
+
+The authentication system appears to handle:
+- User login/logout
+- Password validation
+- Session or token management
+
+Would you like me to explain how the authentication flow works in detail?"""
+        
+        return f"""ℹ️ **No explicit authentication module found** in this codebase.
+
+The project has {len(repo.files)} files across {len(set(f.language for f in repo.files))} languages. You may want to check:
+- How users are managed in this project
+- If authentication is handled by a third-party service
+- If there's a custom implementation in specific modules"""
+    
+    # Handle FLOW/TRACE questions
+    elif response_type == "trace" or any(x in query_lower for x in ['flow', 'how does', 'trace', 'process']):
+        modules = relevant_info.get('modules', [])
+        entry_points = structure.entry_points if hasattr(structure, 'entry_points') else []
+        
+        flow_description = "Here's how this application typically works:\n\n"
+        
+        if entry_points:
+            flow_description += f"🚀 **Entry Point**: {', '.join(entry_points[:2])}\n\n"
+        
+        if modules:
+            flow_description += f"📦 **Main Modules**: {', '.join(modules[:4])}\n\n"
+        
+        flow_description += """1. Application starts from the entry point
+2. Routes requests to appropriate handlers
+3. Processes business logic
+4. Returns response to client
+
+Would you like me to trace through a specific flow in detail?"""
+        
+        return flow_description
+    
+    # Handle ANALYSIS questions
+    else:
+        # Check for specific mentions in the query
+        if any(x in query_lower for x in ['database', 'db', 'model']):
+            if relevant_info.get('has_database'):
+                db_files = [f for f in repo.files if 'model' in f.path.lower() or 'db' in f.path.lower()]
+                return f"""🗄️ **Database/Models detected!**
+
+I found {len(db_files)} database-related file(s) in this project:
+{chr(10).join([f'- {f.path}' for f in db_files[:5]])}
+
+This suggests the project uses a database for data storage. The models define the data structure and relationships."""
+        
+        if any(x in query_lower for x in ['api', 'endpoint', 'route']):
+            if relevant_info.get('has_api'):
+                api_files = [f for f in repo.files if 'api' in f.path.lower() or 'route' in f.path.lower()]
+                return f"""🌐 **API/Routes detected!**
+
+I found {len(api_files)} API-related file(s):
+{chr(10).join([f'- {f.path}' for f in api_files[:5]])}
+
+This project has API endpoints for handling client requests."""
+        
+        # Generic personalized response
+        modules = relevant_info.get('modules', [])
+        languages = relevant_info.get('languages', [])
+        
+        return f"""📊 **Analysis of your question about: "{user_query}"**
+
+Based on my analysis of this {len(repo.files)}-file codebase:
+
+**Languages used**: {', '.join(languages) if languages else 'Various'}
+**Main modules**: {', '.join(modules[:4]) if modules else 'Root-level files'}
+**Key files**: {', '.join(relevant_info.get('file_paths', [])[:3]) if relevant_info.get('file_paths') else 'Various throughout the project'}
+
+{_generate_topic_response(detected_topics, relevant_info) if detected_topics else "Feel free to ask more specific questions about authentication, database, API routes, or any other aspect of this codebase!"}"""
+
+
+def _generate_topic_response(topics: list[str], relevant_info: dict) -> str:
+    """Generate specific response based on detected topics."""
+    responses = []
+    
+    if 'auth' in topics:
+        if relevant_info.get('has_auth'):
+            responses.append("🔐 Authentication system found in this project")
+        else:
+            responses.append("🔐 No dedicated auth module detected")
+    
+    if 'database' in topics:
+        if relevant_info.get('has_database'):
+            responses.append("🗄️ Database models present")
+    
+    if 'api' in topics:
+        if relevant_info.get('has_api'):
+            responses.append("🌐 API endpoints available")
+    
+    if responses:
+        return ' | '.join(responses) + '\n\nAsk follow-up questions to dive deeper into any of these areas!'
+    
+    return ""
 
 
 def _build_response_content(
