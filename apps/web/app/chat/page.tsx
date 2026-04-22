@@ -3,10 +3,9 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
-import { ChatInterface } from '../components/chat-interface';
-import { ChatSidebar } from '../components/chat-sidebar';
-import type { ChatSession } from '../lib/types';
 import './chat.css';
+import { ChatSidebar } from '../../components/chat-sidebar';
+import { ChatInterface } from '../../components/chat-interface';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';
 
